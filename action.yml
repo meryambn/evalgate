@@ -1,0 +1,28 @@
+name: evalgate
+description: Block a pull request only on a statistically supported LLM-evaluation regression
+inputs:
+  base:
+    description: JSONL of the base run ({"id":..., "score":...} per line)
+    required: true
+  candidate:
+    description: JSONL of the candidate run
+    required: true
+  gate:
+    description: naive-any | naive-1pt | paired | non-inferiority | sequential | pseudo-replicated
+    default: paired
+  margin:
+    description: non-inferiority margin (absolute)
+    default: "0.02"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: pip install --quiet "${{ github.action_path }}"
+    - shell: bash
+      run: |
+        set +e
+        python -m evalgate compare "${{ inputs.base }}" "${{ inputs.candidate }}" \
+          --gate "${{ inputs.gate }}" --margin "${{ inputs.margin }}" --report evalgate-report.md
+        status=$?
+        cat evalgate-report.md >> "$GITHUB_STEP_SUMMARY"
+        exit $status

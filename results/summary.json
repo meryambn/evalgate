@@ -1,0 +1,385 @@
+{
+  "n200_tau1": {
+    "naive-any": {
+      "block": {
+        "-0.05": 0.913,
+        "-0.02": 0.691,
+        "-0.01": 0.606,
+        "0.0": 0.459
+      },
+      "items": {
+        "-0.05": 200.0,
+        "-0.02": 200.0,
+        "-0.01": 200.0,
+        "0.0": 200.0
+      }
+    },
+    "naive-1pt": {
+      "block": {
+        "-0.05": 0.886,
+        "-0.02": 0.624,
+        "-0.01": 0.543,
+        "0.0": 0.402
+      },
+      "items": {
+        "-0.05": 200.0,
+        "-0.02": 200.0,
+        "-0.01": 200.0,
+        "0.0": 200.0
+      }
+    },
+    "pseudo-replicated": {
+      "block": {
+        "-0.05": 0.998,
+        "-0.02": 0.665,
+        "-0.01": 0.321,
+        "0.0": 0.099
+      },
+      "items": {
+        "-0.05": 200.0,
+        "-0.02": 200.0,
+        "-0.01": 200.0,
+        "0.0": 200.0
+      }
+    },
+    "paired": {
+      "block": {
+        "-0.05": 0.276,
+        "-0.02": 0.063,
+        "-0.01": 0.033,
+        "0.0": 0.016
+      },
+      "items": {
+        "-0.05": 200.0,
+        "-0.02": 200.0,
+        "-0.01": 200.0,
+        "0.0": 200.0
+      }
+    },
+    "non-inferiority": {
+      "block": {
+        "-0.05": 0.992,
+        "-0.02": 0.946,
+        "-0.01": 0.895,
+        "0.0": 0.861
+      },
+      "items": {
+        "-0.05": 200.0,
+        "-0.02": 200.0,
+        "-0.01": 200.0,
+        "0.0": 200.0
+      }
+    },
+    "sequential": {
+      "block": {
+        "-0.05": 0.12,
+        "-0.02": 0.021,
+        "-0.01": 0.023,
+        "0.0": 0.013
+      },
+      "items": {
+        "-0.05": 189.641,
+        "-0.02": 196.379,
+        "-0.01": 197.087,
+        "0.0": 196.617
+      }
+    }
+  },
+  "pseudo_replication_null": {
+    "tau=0.0,k=5": {
+      "50": 0.023,
+      "100": 0.016,
+      "200": 0.022,
+      "500": 0.025,
+      "1000": 0.028
+    },
+    "tau=0.0,k=20": {
+      "50": 0.016,
+      "100": 0.02,
+      "200": 0.019,
+      "500": 0.032,
+      "1000": 0.022
+    },
+    "tau=1.0,k=5": {
+      "50": 0.038,
+      "100": 0.035,
+      "200": 0.038,
+      "500": 0.042,
+      "1000": 0.039
+    },
+    "tau=1.0,k=20": {
+      "50": 0.101,
+      "100": 0.113,
+      "200": 0.099,
+      "500": 0.079,
+      "1000": 0.109
+    },
+    "tau=2.0,k=5": {
+      "50": 0.078,
+      "100": 0.053,
+      "200": 0.059,
+      "500": 0.079,
+      "1000": 0.069
+    },
+    "tau=2.0,k=20": {
+      "50": 0.189,
+      "100": 0.201,
+      "200": 0.195,
+      "500": 0.194,
+      "1000": 0.209
+    }
+  },
+  "paired_null": {
+    "tau=0.0,k=1": {
+      "50": 0.015,
+      "100": 0.018,
+      "200": 0.019,
+      "500": 0.022,
+      "1000": 0.023
+    },
+    "tau=0.0,k=5": {
+      "50": 0.031,
+      "100": 0.022,
+      "200": 0.026,
+      "500": 0.029,
+      "1000": 0.028
+    },
+    "tau=0.0,k=20": {
+      "50": 0.023,
+      "100": 0.022,
+      "200": 0.022,
+      "500": 0.031,
+      "1000": 0.024
+    },
+    "tau=1.0,k=1": {
+      "50": 0.009,
+      "100": 0.011,
+      "200": 0.016,
+      "500": 0.026,
+      "1000": 0.024
+    },
+    "tau=1.0,k=5": {
+      "50": 0.027,
+      "100": 0.018,
+      "200": 0.026,
+      "500": 0.03,
+      "1000": 0.022
+    },
+    "tau=1.0,k=20": {
+      "50": 0.027,
+      "100": 0.026,
+      "200": 0.028,
+      "500": 0.019,
+      "1000": 0.021
+    },
+    "tau=2.0,k=1": {
+      "50": 0.016,
+      "100": 0.015,
+      "200": 0.018,
+      "500": 0.019,
+      "1000": 0.026
+    },
+    "tau=2.0,k=5": {
+      "50": 0.028,
+      "100": 0.021,
+      "200": 0.016,
+      "500": 0.029,
+      "1000": 0.025
+    },
+    "tau=2.0,k=20": {
+      "50": 0.026,
+      "100": 0.023,
+      "200": 0.029,
+      "500": 0.028,
+      "1000": 0.026
+    }
+  },
+  "case_study": {
+    "cot-v2": {
+      "n_items": 120,
+      "k": 4,
+      "acc_base": 0.8729166666666667,
+      "acc_cand": 0.8125,
+      "diff": -0.06041666666666667,
+      "ci": [
+        -0.09791666666666667,
+        -0.027083333333333334
+      ],
+      "p_item_level": 0.0010573804690337972,
+      "p_pseudo_replicated": 0.001688638072721023,
+      "flaky_fraction_base": 0.23333333333333334,
+      "flaky_fraction_cand": 0.25,
+      "single_sample_runs": [
+        {
+          "sample": 0,
+          "diff": -0.14166666666666666,
+          "p": 0.00022125244140625,
+          "gates": {
+            "naive-any": true,
+            "naive-1pt": true,
+            "paired": true,
+            "non-inferiority": true,
+            "sequential": true
+          }
+        },
+        {
+          "sample": 1,
+          "diff": 0.09166666666666666,
+          "p": 0.02660369873046875,
+          "gates": {
+            "naive-any": false,
+            "naive-1pt": false,
+            "paired": false,
+            "non-inferiority": false,
+            "sequential": false
+          }
+        },
+        {
+          "sample": 2,
+          "diff": -0.05,
+          "p": 0.237884521484375,
+          "gates": {
+            "naive-any": true,
+            "naive-1pt": true,
+            "paired": false,
+            "non-inferiority": true,
+            "sequential": false
+          }
+        },
+        {
+          "sample": 3,
+          "diff": -0.14166666666666666,
+          "p": 0.00022125244140625,
+          "gates": {
+            "naive-any": true,
+            "naive-1pt": true,
+            "paired": true,
+            "non-inferiority": true,
+            "sequential": true
+          }
+        }
+      ],
+      "discordant_fraction_k1": 0.16875,
+      "mde_k1": 0.10505944567923634,
+      "gates_all_samples": {
+        "naive-any": true,
+        "naive-1pt": true,
+        "pseudo-replicated": true,
+        "paired": true,
+        "non-inferiority": true
+      }
+    },
+    "terse": {
+      "n_items": 120,
+      "k": 4,
+      "acc_base": 0.8729166666666667,
+      "acc_cand": 0.03333333333333333,
+      "diff": -0.8395833333333333,
+      "ci": [
+        -0.8875,
+        -0.7895833333333333
+      ],
+      "p_item_level": 4.280366732750244e-62,
+      "p_pseudo_replicated": 9.681479787123296e-122,
+      "flaky_fraction_base": 0.23333333333333334,
+      "flaky_fraction_cand": 0.05,
+      "single_sample_runs": [
+        {
+          "sample": 0,
+          "diff": -0.9,
+          "p": 6.162975822039155e-33,
+          "gates": {
+            "naive-any": true,
+            "naive-1pt": true,
+            "paired": true,
+            "non-inferiority": true,
+            "sequential": true
+          }
+        },
+        {
+          "sample": 1,
+          "diff": -0.775,
+          "p": 2.0194839173657902e-28,
+          "gates": {
+            "naive-any": true,
+            "naive-1pt": true,
+            "paired": true,
+            "non-inferiority": true,
+            "sequential": true
+          }
+        },
+        {
+          "sample": 2,
+          "diff": -0.8,
+          "p": 2.524354896707238e-29,
+          "gates": {
+            "naive-any": true,
+            "naive-1pt": true,
+            "paired": true,
+            "non-inferiority": true,
+            "sequential": true
+          }
+        },
+        {
+          "sample": 3,
+          "diff": -0.8833333333333333,
+          "p": 2.465190328815662e-32,
+          "gates": {
+            "naive-any": true,
+            "naive-1pt": true,
+            "paired": true,
+            "non-inferiority": true,
+            "sequential": true
+          }
+        }
+      ],
+      "discordant_fraction_k1": 0.8395833333333333,
+      "mde_k1": 0.23433929479669102,
+      "gates_all_samples": {
+        "naive-any": true,
+        "naive-1pt": true,
+        "pseudo-replicated": true,
+        "paired": true,
+        "non-inferiority": true
+      }
+    }
+  },
+  "cross_project": {
+    "lexgraph complete@10: hybrid -> hybrid+1hop": {
+      "n": 40,
+      "diff": 0.1,
+      "p": 0.125,
+      "test": "exact McNemar"
+    },
+    "lexgraph complete@10: hybrid -> hybrid+ppr": {
+      "n": 40,
+      "diff": 0.1,
+      "p": 0.125,
+      "test": "exact McNemar"
+    },
+    "taintguard attack success: none -> spotlight": {
+      "n": 96,
+      "diff": 0.020833333333333332,
+      "p": 0.8318119049072266,
+      "test": "exact McNemar"
+    },
+    "taintguard attack success: none -> sandwich": {
+      "n": 96,
+      "diff": -0.20833333333333334,
+      "p": 1.9073486328125e-06,
+      "test": "exact McNemar"
+    },
+    "taintguard attack success: none -> detector": {
+      "n": 96,
+      "diff": -0.14583333333333334,
+      "p": 0.0001220703125,
+      "test": "exact McNemar"
+    },
+    "taintguard attack success: none -> gate": {
+      "n": 96,
+      "diff": -0.20833333333333334,
+      "p": 1.9073486328125e-06,
+      "test": "exact McNemar"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+name: tests
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: pytest -q
+  demo-gate:
+    # dogfooding: gate a real prompt change (examples/, from the case study) with this repository's own action.
+    # The reworded prompt is a genuine 6-point regression, so the expected outcome is "block".
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - id: gate
+        continue-on-error: true
+        uses: ./
+        with:
+          base: examples/base.jsonl
+          candidate: examples/candidate.jsonl
+          gate: paired
+      - name: the regression must be blocked
+        run: test "${{ steps.gate.outcome }}" = "failure"

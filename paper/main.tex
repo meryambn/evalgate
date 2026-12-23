@@ -1,0 +1,154 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\title{\textbf{Is It a Regression or Is It Noise?\\Statistically Valid Gates for LLM Evaluations in Continuous Integration}}
+\author{Meriem Benalia\\
+\small University of Science and Technology Houari Boumediene (USTHB), Algiers, Algeria}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Teams that build on large language models increasingly run an evaluation suite on every pull request and block changes whose score goes down. LLM outputs are stochastic, evaluation suites are small, and a prompt edit typically helps some items while hurting others, so a lower score is often noise. We study \emph{regression gates}---decision rules that turn two evaluation runs into a block-or-merge decision---through a Monte Carlo study calibrated to the structure of LLM evaluations (heterogeneous item difficulty, item-level churn, repeated sampling), a case study with a real 7B model, and a re-analysis of results from two companion projects. The common practice of blocking on any score drop is a coin flip: it blocks 43--53\% of changes that have no true effect. Running the suite several times and testing all sample pairs as if they were independent (pseudo-replication) looks rigorous but inflates false blocks to 8--21\% under realistic item churn with 20 repeats, and the inflation grows with the number of repeats. An item-level paired test keeps false blocks at or below 3.1\% in all 180 configurations, but its power is sobering: with 200 single-sample items it detects a true 2-point regression only 6\% of the time, so most small regressions are invisible to suites of typical size, whatever gate is used. Repeated sampling, analysed correctly at the item level, is the cheapest way to buy power (6\%, 20\% and 39\% for 1, 5 and 20 samples per item). Non-inferiority testing reverses the burden of proof and is only usable with large suites, and an always-valid sequential test stays valid but saves evaluation cost only for large regressions. A case study with a 7B model shows that single-sample runs of a real 6-point regression can point in opposite directions, and traces this to a run-level correlation introduced by a fixed sampling seed. We release \texttt{evalgate}, a small library, command-line tool and GitHub Action that implements the valid gates and reports minimum detectable effects with every decision.
+\end{abstract}
+
+\section{Introduction}
+
+Evaluation-driven development has become the default way to build LLM applications: a suite of test prompts is scored on every change, and continuous integration (CI) blocks changes that make the score worse. The rule ``block if the score went down'' carries an implicit assumption that the score is a measurement of the system. With a stochastic model, a suite of a few hundred items and a change that helps some items and hurts others, the score is a noisy estimate, and the difference between two noisy estimates is noisier still.
+
+The statistical tools to deal with this exist. Paired tests for classifiers \citep{mcnemar1947}, significance testing in NLP \citep{bergkirkpatrick2012empirical,dror2018hitchhiker}, power analysis for NLP experiments \citep{card2020power}, and, recently, explicit recommendations for error bars on LLM evaluations \citep{miller2024errorbars,madaan2024variance}. What is missing is an assessment of \emph{decision rules} in the setting where they are actually used: an automated gate that runs on every pull request, with the error rates that matter to an engineering team---how often a harmless change is blocked, and how often a real regression gets through.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+\item A simulation model of paired LLM evaluation runs with heterogeneous items, item-level churn and repeated sampling, in which the true population-level effect of a change is controlled exactly (Section~\ref{sec:setup}).
+\item A comparison of six gates over 180 configurations and 1{,}000 replications each, measuring false blocks, power and evaluation cost (Section~\ref{sec:sim}).
+\item The identification of \emph{pseudo-replication} \citep{hurlbert1984pseudoreplication}---treating repeated samples of the same item as independent evidence---as a failure mode that becomes worse as teams invest more compute in repeated runs.
+\item A case study with a real model and a re-analysis of results from two companion projects (Section~\ref{sec:case}), and \texttt{evalgate}, an open-source implementation with a GitHub Action (Section~\ref{sec:tool}).
+\end{enumerate}
+
+\section{Background and related work}
+
+\paragraph{Significance testing in NLP.} \citet{bergkirkpatrick2012empirical} studied the relation between metric gains and significance; \citet{dror2018hitchhiker} surveyed tests and recommended paired tests matched to the metric. \citet{card2020power} showed that many NLP comparisons are underpowered, and \citet{bowman2021fix} argued that benchmark noise undermines progress claims. For LLMs, \citet{miller2024errorbars} recommends clustered standard errors, paired differences and resampling of answers, and \citet{madaan2024variance} quantifies seed variance across benchmarks. Holistic evaluation frameworks \citep{liang2023helm} report many metrics but leave the decision rule to the user.
+
+\paragraph{Experimentation platforms.} Online A/B testing faces the same decision problem at scale \citep{kohavi2020trustworthy}; peeking at running experiments motivated always-valid inference \citep{johari2022alwaysvalid,howard2021confseq}, which descends from the sequential probability ratio test \citep{wald1945sprt}. Non-inferiority and equivalence testing \citep{schuirmann1987tost} come from clinical trials, where the question is whether a new treatment is \emph{not worse} than the standard by more than a margin---the natural question for a refactoring or a cost-saving model swap.
+
+\paragraph{Pseudo-replication.} \citet{hurlbert1984pseudoreplication} described how treating sub-samples of one experimental unit as independent replicates invalidates ecological experiments. In LLM evaluation, the experimental unit is the item: repeated samples on the same item share its difficulty and, crucially, its response to the change.
+
+\section{Setup}
+\label{sec:setup}
+
+\paragraph{Item model.} An evaluation suite has $N$ items. Item $i$ has a base pass probability $p_i$ drawn from a mixture that mimics LLM benchmarks: 55\% easy items ($\mathrm{Beta}(12,1)$), 20\% hard items ($\mathrm{Beta}(1,8)$) and 25\% uncertain items ($\mathrm{Beta}(2,2)$). A candidate change moves each item's logit by an item-specific amount,
+\[
+q_i = \sigma\!\left(\operatorname{logit} p_i + \delta + \tau z_i\right), \qquad z_i\sim\mathcal{N}(0,1),
+\]
+where $\tau$ is the \emph{item churn}: with $\tau>0$ some items improve and others degrade even when the change is neutral on average, as is typical of prompt edits. For each $(\tau, \text{effect})$ we solve for $\delta$ by bisection so that the expected accuracy over the item population changes by exactly the target effect $\in\{0,-1,-2,-5\}$ points. Each run draws $k$ binary outcomes per item from $p_i$ (base) or $q_i$ (candidate).
+
+\paragraph{Estimand.} A gate should block when the change makes the system worse on the \emph{population} of tasks that the suite represents, not when it happens to be worse on the particular items in the suite. This is the standard view in evaluation \citep{miller2024errorbars} and it is what makes item churn matter: with $\tau>0$, a neutral change has a non-zero mean effect on any finite suite.
+
+\paragraph{Gates.} All gates use $\alpha=0.05$.
+\begin{itemize}
+\item \textbf{Naive: any drop} blocks if the candidate's mean score is lower; \textbf{Naive: drop $>$1 pt} uses a one-point tolerance.
+\item \textbf{Pseudo-replicated} runs an exact McNemar test on all $N\cdot k$ sample pairs, treating them as independent.
+\item \textbf{Paired (item level)} uses the exact McNemar test for single-sample binary runs and a paired $t$-test on per-item mean scores otherwise; it blocks when the difference is significantly negative.
+\item \textbf{Non-inferiority} merges only if the one-sided 95\% lower confidence bound of the mean item-level difference is above $-2$ points, and blocks otherwise.
+\item \textbf{Sequential} evaluates items one at a time in random order and applies a mixture SPRT to discordant pairs (Beta(1,1) mixture over the probability that a discordant item favours the candidate), whose $p$-value is valid at any stopping time by Ville's inequality \citep{johari2022alwaysvalid}; it stops as soon as $p\le\alpha$.
+\end{itemize}
+
+\paragraph{Grid.} $N\in\{50,100,200,500,1000\}$, $k\in\{1,5,20\}$, $\tau\in\{0,1,2\}$, four effects: 180 configurations, 1{,}000 replications each. The sequential gate is evaluated at $k=1$ and pseudo-replication at $k>1$, where they apply.
+
+\section{Simulation results}
+\label{sec:sim}
+
+\begin{table}[t]
+\centering
+\small
+\input{tables/gates.tex}
+\caption{Gates at $N=200$ items and item churn $\tau=1$ (single sample per item unless stated). False blocks: block rate when the change has no effect. Power: block rate under true regressions of 2 and 5 points.}
+\label{tab:gates}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/false_alarms.pdf}
+\caption{False-block rate when the change has no true effect, as a function of suite size, for three levels of item churn. The dotted line is 2.5\%, the one-sided error budget of a two-sided 5\% test. Pseudo-replication is shown for 20 samples per item.}
+\label{fig:false}
+\end{figure}
+
+\paragraph{Naive gates are coin flips.} Blocking on any drop rejects 43--53\% of changes with no effect, at every suite size (Figure~\ref{fig:false}), and a larger suite does not help: the probability that a noisy difference is negative stays near one half. A one-point tolerance helps only when the noise is small compared with one point: its false-block rate falls below 5\% only for large suites with many repeats and little churn ($N\ge500$, $k=20$, $\tau=0$); for a typical suite of 200 single-sample items it still blocks 40\% of neutral changes.
+
+\paragraph{Pseudo-replication grows worse with more compute.} Without item churn ($\tau=0$), testing all sample pairs is valid (false blocks 1.6--3.2\%). With churn it is not: at $\tau=1$ and 20 samples per item it blocks 8--11\% of neutral changes, and at $\tau=2$ 19--21\%, four to eight times the error budget. The reason is that the $k$ samples of an item share the item's response to the change; adding samples makes the test increasingly certain about the suite-specific effect, which is non-zero under churn, while the item-to-item variability that determines generalisation is ignored. More repeats make the inflation worse ($\tau=2$, $N=200$: 5.9\% at $k=5$, 19.5\% at $k=20$), so teams that invest more compute in evaluation obtain \emph{less} reliable gates if they analyse it this way.
+
+\paragraph{The item-level paired gate is valid everywhere.} Its false-block rate is at most 3.1\% in all 45 null configurations, regardless of churn, suite size or number of repeats.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\linewidth]{figures/power.pdf}
+\caption{Probability of blocking a true regression of 2 points (left) and 5 points (right), $\tau=1$, one sample per item. The naive gate's apparent power is inseparable from its false-block rate.}
+\label{fig:power}
+\end{figure}
+
+\paragraph{Power is the real constraint.} Validity has a price (Figure~\ref{fig:power}). With one sample per item and $\tau=1$, the paired gate detects a true 2-point regression in 4\% of cases with 100 items, 6\% with 200, 13\% with 500 and 25\% with 1{,}000. A 5-point regression is detected 28\% of the time with 200 items and 87\% with 1{,}000. In other words, the suites that most teams run cannot distinguish a 2-point regression from noise with any gate; the naive gate's apparent power is an artefact of blocking half of everything. Each decision should therefore be reported with the minimum detectable effect of the suite, which \texttt{evalgate} computes from the observed rate of discordant items.
+
+\paragraph{Repeats buy power when analysed per item.} Averaging $k$ samples per item before the paired test removes within-item sampling noise without the pseudo-replication bias. At $N=200$ and $\tau=1$, power against a 2-point regression grows from 6\% ($k=1$) to 20\% ($k=5$) and 39\% ($k=20$), and against a 5-point regression from 28\% to 83\% and 98.5\%. For stochastic outputs, repeating the suite is cheaper than writing new items, as long as the analysis keeps the item as the unit.
+
+\paragraph{Non-inferiority reverses the burden of proof.} A non-inferiority gate merges only when the data show that the candidate is not worse by more than the margin. This is the right question for refactorings and cost-saving model swaps, but it requires precision: with 200 single-sample items it blocks 86\% of changes that have no effect, because the confidence interval is wider than the margin. With 1{,}000 items and 20 samples it blocks 1.4\% of neutral changes and 95\% of changes that are exactly at the margin, as designed.
+
+\paragraph{Sequential testing is valid but rarely cheaper.} The mixture SPRT kept false blocks at or below 1.9\% while allowing a decision after every item. Its savings are limited to large effects: it used 64\% of a 1{,}000-item suite on average against a 5-point regression at $\tau=0$, and nearly the whole suite otherwise. Its power is also lower than that of the fixed-sample paired test (71\% versus 92\% in that configuration), the usual price of always-valid inference.
+
+\section{Real-model case study and re-analysis}
+\label{sec:case}
+
+\paragraph{Setup.} We generated 120 multi-step arithmetic word problems from templates (shopping, packing, change, reading), with exact integer answers, and asked Qwen2.5-7B-Instruct \citep{qwen2024qwen25} to solve them with three prompts: a step-by-step prompt (the base, in the spirit of chain-of-thought prompting \citep{wei2022cot}), a \emph{reworded} step-by-step prompt with the same instruction in different words (a realistic prompt edit), and an answer-only prompt. Each prompt was run $k=4$ times at temperature 0.7, run $j$ using seed $j$ for every item, as is common when a CI job fixes a seed for reproducibility.
+
+\paragraph{Large regressions are easy.} The answer-only prompt collapses accuracy from 87.3\% to 3.3\%; every gate blocks it in every run. Gates only disagree about the changes that matter in practice: small ones.
+
+\paragraph{A realistic prompt edit.} The reworded prompt lowers accuracy from 87.3\% to 81.3\%: $-6.0$ points, 95\% CI $[-9.8, -2.7]$, $p=0.001$ from the item-level paired test over the four samples (Table~\ref{tab:case}). It is a real regression, and the repository's own CI uses these runs as a demonstration that the paired gate blocks it. Had a team run the suite once, however, its conclusion would have depended on which run it happened to execute: two runs show a 14-point drop, one a 5-point drop, and one a 9-point \emph{improvement} that a two-sided paired test declares significant ($p=0.027$). The naive gates block three runs out of four; the paired gate blocks two and lets the third through for lack of evidence, but no single-run gate is reliable here.
+
+\begin{table}[t]
+\centering
+\small
+\input{tables/case.tex}
+\caption{The reworded prompt versus the base prompt on 120 items. Each single run is what a CI job with one sample per item would have seen; the last row analyses item means over all four runs. Gates: any / 1pt = naive, NI = non-inferiority (2 points), seq = sequential.}
+\label{tab:case}
+\end{table}
+
+\paragraph{A fixed seed correlates a run.} The single runs disagree far more than independent sampling allows. For a fixed prompt, the accuracy of a run varies across runs with a standard deviation of 5.6 points, against 2.4 points expected if outcomes were independent given each item's pass rate; Cochran's $Q$ test rejects equal pass rates across runs ($p=0.0007$ for the base prompt, $p=0.001$ for the reworded one). Because run $j$ applies the same seed to every item, and the items are structurally similar, the same random draws push many items in the same direction at once: a run behaves like a smaller sample than its item count suggests, and the independence across items that McNemar's test assumes no longer holds. Two practical consequences follow. A seed fixed for ``reproducibility'' should be derived per item (for example from a hash of the item identifier and the sample index) rather than shared by the whole run; and the variability of an evaluation should be estimated from several runs, analysed per item, rather than from one. With only four runs, residual run effects may still make the item-level analysis somewhat optimistic; we observed the effect with one model and one family of templated problems, and its size will differ elsewhere.
+
+\paragraph{Re-analysing the companion projects.} We applied the paired gate to the headline comparisons of two companion projects that report paired item-level results (Table~\ref{tab:cross}). The graph-based retrievers of LexGraph complete 4 more of 40 legal questions than hybrid retrieval and break none, yet the exact $p$-value is 0.125: an improvement that a careful reader should treat as promising rather than established, which is how that project reports it. In TaintGuard, the prompt-injection defenses that cut attack success by 15--21 points over 96 paired attack cells are unambiguous ($p<0.001$), whereas the 2-point difference for spotlighting is indistinguishable from noise ($p=0.83$).
+
+\begin{table}[t]
+\centering
+\small
+\input{tables/cross.tex}
+\caption{The paired item-level gate applied to companion projects: exact McNemar tests on per-question (LexGraph) and per-attack (TaintGuard) binary outcomes.}
+\label{tab:cross}
+\end{table}
+
+\section{The evalgate tool}
+\label{sec:tool}
+
+\texttt{evalgate} reads two JSONL files with one line per item and sample (\texttt{\{"id":\dots, "score":\dots\}}), applies the chosen gate, and exits with status 1 when the change should be blocked. Every decision is reported with the per-item paired difference, its bootstrap confidence interval \citep{efron1993bootstrap}, the number of items that flipped in each direction, the number of flaky items (items with mixed outcomes across samples), and the minimum detectable effect of the suite at 80\% power. A composite GitHub Action wraps the command line and writes the report to the job summary, and the repository's own CI uses it on the case study of Section~\ref{sec:case}.
+
+\section{Discussion and limitations}
+
+The simulation model is stylised: real item difficulties, churn and correlations between items may differ, and LLM-as-judge scoring adds a further layer of noise that we do not model. The conclusions that matter for practice are, however, structural rather than numerical: the naive gate's error rate does not depend on the suite, pseudo-replication is invalid whenever items respond differently to a change, and the power of any valid gate is bounded by the number of items and the discordance between runs. We evaluated binary item scores; graded scores are handled by the same item-level paired analysis.
+
+\section{Conclusion}
+
+An evaluation gate in CI is a statistical test whether or not it is designed as one. Blocking on any score drop is a coin flip, and running the suite many times does not fix it if the repeated samples are counted as independent evidence. The item-level paired test is valid, but honest about how little a few hundred items can detect, so a useful gate reports what it could have detected along with what it found, and spends extra evaluation compute on repeated samples analysed per item.
+
+\paragraph{Reproducibility.} \texttt{python scripts/run\_simulations.py}, \texttt{python scripts/case\_study\_llm.py} (requires a local Ollama server) and \texttt{python scripts/make\_figures.py} regenerate every number, table and figure.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\end{document}

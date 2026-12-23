@@ -1,0 +1,12 @@
+\begin{tabular}{lrrr}
+\toprule
+Comparison & $n$ & $\Delta$ (pts) & exact $p$ \\
+\midrule
+lexgraph complete@10: hybrid $\rightarrow$ hybrid+1hop & 40 & +10.0 & 0.125 \\
+lexgraph complete@10: hybrid $\rightarrow$ hybrid+ppr & 40 & +10.0 & 0.125 \\
+taintguard attack success: none $\rightarrow$ spotlight & 96 & +2.1 & 0.832 \\
+taintguard attack success: none $\rightarrow$ sandwich & 96 & -20.8 & 1.91e-06 \\
+taintguard attack success: none $\rightarrow$ detector & 96 & -14.6 & 0.000122 \\
+taintguard attack success: none $\rightarrow$ gate & 96 & -20.8 & 1.91e-06 \\
+\bottomrule
+\end{tabular}
